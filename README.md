@@ -40,4 +40,4 @@ The hosted demo is public. Refresh market data to verify the two sources before 
 - [Depth curve](depth-curve.png)
 - [Source timestamps](data-sources.png)
 
-The EN and FR video files are ready; their unlisted YouTube links are pending. The project has not yet been submitted.
+The EN and FR walkthroughs are available via unlisted links for the contest entry.
