@@ -1,0 +1,114 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Liquidity Lens</title><style>
+:root{color-scheme:dark;--bg:#0e1617;--panel:#172323;--line:#354845;--green:#bdf1a9;--cream:#f3f5e8;--dim:#b3c5be;--gold:#ffba8f;font:16px/1.45 system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 42% 0%,#1d3632,transparent 58%),var(--bg);color:var(--cream)}
+main{max-width:1220px;margin:auto;padding:28px 30px 24px}header{display:flex;align-items:center;justify-content:space-between;font:700 13px ui-monospace,monospace;letter-spacing:.14em;color:var(--green)}header small{border:1px solid var(--line);border-radius:8px;padding:8px 11px;color:var(--dim)}h1{font-size:clamp(34px,5vw,63px);letter-spacing:-.06em;line-height:1.04;margin:20px 0 6px}p{margin:0;color:var(--dim)}.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0 13px;padding:11px 14px;background:#1a2928;border:1px solid var(--line);border-radius:13px}.toolbar label{font-weight:700;margin-right:auto}.toolbar button,.toolbar input{color:inherit;border:1px solid var(--line);border-radius:7px;background:#152120;font:700 14px system-ui;padding:9px 13px}.toolbar button{cursor:pointer}.toolbar button[aria-pressed=true]{color:#173020;background:var(--green);border-color:var(--green)}button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}input{width:120px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.pool{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 19px}.pool h2{margin:1px 0 2px;letter-spacing:-.02em;font-size:21px}.pool .top{display:flex;align-items:center;justify-content:space-between;gap:8px}.pool .tag{font:650 12px ui-monospace,monospace;color:var(--dim)}.out{font-size:38px;letter-spacing:-.045em;font-variant-numeric:tabular-nums;margin:10px 0 2px;color:var(--green);line-height:1}.thin .out{color:var(--gold)}.meta{font-size:13px;margin:6px 0 12px}.bar{height:9px;border-radius:20px;overflow:hidden;background:#36514c;margin:12px 0 9px}.impact{height:100%;margin-left:auto;background:var(--gold);transition:width .32s ease}.rows{display:grid;grid-template-columns:1fr auto;gap:5px;font-size:14px;color:var(--dim)}.rows strong{font-variant-numeric:tabular-nums;color:var(--cream);text-align:right}.footer{margin-top:13px;padding-top:10px;border-top:1px solid var(--line);font-size:12px}a{color:var(--green);text-underline-offset:2px}details{margin-top:8px;color:var(--dim)}summary{cursor:pointer}#err{color:var(--gold);font-size:13px}
+@media(max-width:690px){main{padding:18px 13px}.grid{grid-template-columns:1fr}.toolbar label{width:100%}.pool{padding:13px 15px}}
+
+.answer{margin:12px 0 15px;padding:13px 15px;border-left:3px solid var(--green);border-radius:0 10px 10px 0;background:#1a2a27;color:var(--cream)}
+.answer strong{color:var(--green)} .curve{margin-top:14px;padding:15px 18px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.curve h2{margin:0;font-size:19px}.chart{width:100%;height:auto;max-height:210px;display:block;margin:7px 0 4px;overflow:visible}.chart text{fill:var(--dim);font:13px system-ui}.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--dim)}.legend .deep{color:var(--green)}.legend .thin{color:var(--gold)}.proof{margin:8px 0 0;font-size:13px}.proof strong{color:var(--cream)}
+@media(max-width:690px){.curve{padding:10px}.chart text{font-size:17px}.toolbar{margin-top:14px}.answer{font-size:14px}}
+</style></head><body><main>
+<header><span>◈ LIQUIDITY LENS</span><small id="freshness">SAVED SNAPSHOT</small></header>
+<h1>Your price is not your fill.</h1>
+<p>See how much a thin market can cost before you place an order. Two real SOL/USDC pools. No wallet needed.</p>
+<div class="toolbar"><label for="amount">Spend in USDC</label><button data-amount="100" aria-pressed="true">100</button><button data-amount="1000" aria-pressed="false">1,000</button><input id="amount" type="number" min="0.01" step="0.01" max="10000" value="100" aria-describedby="err"><button id="refresh" type="button" hidden>Refresh market data</button><span id="err" role="status"></span></div>
+<p id="answer" class="answer" aria-live="polite"></p><div class="grid" id="grid" aria-live="polite"></div>
+<section class="curve" aria-labelledby="curve-title"><h2 id="curve-title">When does depth start to matter?</h2><p>Curve cost as a share of the input. Same model, different reserves.</p><div id="chart"></div><div class="legend"><span class="deep">● Deep pool</span><span class="thin">● Thin pool</span><span>Vertical marker: selected amount</span></div><p class="proof" id="threshold"></p></section><div class="footer"><p id="date"></p><p id="refresh-status" role="status"></p><div id="provenance"></div><p><a href="https://www.geckoterminal.com/">Market data: GeckoTerminal by CoinGecko</a> · <a href="https://api-v3.raydium.io/docs/">Pool reserves and fee: Raydium API</a> · Solana mainnet · Snapshot, not a live quote</p>
+<details><summary>Method and limits</summary><p>Constant-product AMM estimate. The pool fee is taken from the input; the curve cost is measured against the pool's reserve ratio. The GeckoTerminal price is an independent market reference. Its snapshot time may differ. No network fees, rounding, routing, order-book interactions or prediction of price moves are included. The chart uses a logarithmic input scale. The displayed curve-cost share is not slippage tolerance or the pool’s post-trade spot price change.</p></details></div>
+</main><script>window.SNAPSHOT = {
+  "captured": "2026-12-02T20:50:53.740001+00:00",
+  "pool": [
+    {
+      "id": "58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2",
+      "name": "Deep pool",
+      "gecko": "https://www.geckoterminal.com/solana/pools/58oQChx4yWmvKdwLLZzBi4ChoCc2fqCUWBkwMihLYQo2",
+      "base": 85650.710375494,
+      "quote": 6221683.850305,
+      "fee": 0.0025,
+      "price": 72.623147766,
+      "tvl": 12449398.8972,
+      "volume": 2193386.57886417
+    },
+    {
+      "id": "5oAvct85WyF7Sj73VYHbyFJkdRJ28D8m4z4Sxjvzuc6n",
+      "name": "Thin pool",
+      "gecko": "https://www.geckoterminal.com/solana/pools/5oAvct85WyF7Sj73VYHbyFJkdRJ28D8m4z4Sxjvzuc6n",
+      "base": 17.569633033,
+      "quote": 1275.401587,
+      "fee": 0.0025,
+      "price": 72.808077044,
+      "tvl": 2551.868,
+      "volume": 187.4878005979
+    }
+  ]
+};
+</script><script>function evaluate(p, q) {
+  if (!Number.isFinite(q) || q < .01 || q > 10000) throw new RangeError('Enter an amount between 0.01 and 10,000 USDC.');
+  const mid=p.quote/p.base, poolFee=q*p.fee, active=q-poolFee;
+  const out=p.base*active/(p.quote+active);
+  const liquidity=active-out*mid, marketGap=q-out*p.price;
+  const feeAndCurve=poolFee+liquidity;
+  return {mid,poolFee,out,liquidity,marketGap,feeAndCurve,effective:q/out,impactPct:100*liquidity/q};
+}
+if(typeof module!=='undefined')module.exports={evaluate};
+</script><script>function maxForImpact(pool,pct){
+ const r=Number(pct)/100,a=1-pool.fee;
+ if(!Number.isFinite(r)||r<=0||r>=a)throw new RangeError('Impact threshold out of range.');
+ return r*pool.quote/(a*(a-r));
+}
+function comparison(pools,spend){const rows=pools.map(p=>evaluate(p,spend));return {rows,extraSol:rows[0].out-rows[1].out,outputShortfallPct:100*(rows[0].out-rows[1].out)/rows[0].out};}
+if(typeof module!=='undefined')module.exports={maxForImpact,comparison};
+</script><script>
+const num=(n,d=2)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const usd=n=>'$'+num(n);const short=new Intl.NumberFormat('en-US',{notation:'compact',maximumFractionDigits:2});
+const input=document.querySelector('#amount'),grid=document.querySelector('#grid');
+function render(){const q=input.valueAsNumber;try{
+ const comp=comparison(SNAPSHOT.pool,q);
+ const results=SNAPSHOT.pool.map((p,i)=>[p,comp.rows[i]]);
+ document.querySelector('#answer').innerHTML='For the same <strong>'+num(q)+' USDC</strong>, the thin pool returns <strong>'+num(comp.extraSol,4)+' fewer SOL</strong> ('+num(comp.outputShortfallPct,2)+'% less output).';
+ drawChart(q);
+ grid.innerHTML=results.map(([p,r],i)=>'<section class="pool '+(i?'thin':'deep')+'"><div class="top"><h2><a href="'+p.gecko+'">'+p.name+'</a></h2><span class="tag">'+short.format(p.tvl)+' USD LIQUIDITY</span></div><p class="meta">SOL/USDC · CoinGecko reference '+num(p.price)+' USDC per SOL</p><div class="out">'+num(r.out,4)+' SOL</div><p>Estimated output · '+num(r.effective)+' USDC per SOL</p><div class="bar" title="Curve impact as share of input"><div class="impact" style="width:'+r.impactPct+'%"></div></div><div class="rows"><span>Known pool fee</span><strong>'+num(r.poolFee)+' USDC</strong><span>Estimated pool curve cost</span><strong>'+num(r.liquidity)+' USDC</strong><span>Curve impact</span><strong>'+num(r.impactPct,3)+'%</strong><span>Gap vs CoinGecko reference</span><strong>'+num(r.marketGap)+' USDC</strong></div></section>').join('');
+ document.querySelectorAll('button[data-amount]').forEach(x=>x.setAttribute('aria-pressed',String(Number(x.dataset.amount)===q)));
+ document.querySelector('#err').textContent='';
+ }catch(e){document.querySelector('#err').textContent=e.message;grid.replaceChildren();document.querySelector('#answer').textContent='Enter a valid amount to compare estimated outputs.';document.querySelector('#chart').replaceChildren();}}
+
+function drawChart(amount){
+ const lo=.01,hi=10000,w=930,h=205,l=66,r=38,t=14,b=34;
+ const x=a=>l+(Math.log10(Math.max(lo,a))-Math.log10(lo))/(Math.log10(hi)-Math.log10(lo))*(w-l-r);
+ const y=p=>h-b-p/100*(h-t-b);
+ const vals=Array.from({length:121},(_,i)=>10**(-2+i/20));
+ const path=(p)=>vals.map((a,i)=>(i?'L':'M')+x(a).toFixed(2)+' '+y(evaluate(p,Math.min(hi,a)).impactPct).toFixed(2)).join(' ');
+ const grid=[0,25,50,75,100].map(v=>'<path d="M'+l+' '+y(v)+'H'+(w-r)+'" stroke="#354845"/><text x="'+(l-9)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'%</text>').join('');
+ const ticks=[.01,1,100,1000,10000].map(v=>'<text x="'+x(v)+'" y="'+(h-10)+'" text-anchor="middle">'+v.toLocaleString('en-US')+'</text>').join('');
+ const colors=['#bdf1a9','#ffba8f'];
+ document.querySelector('#chart').innerHTML='<svg class="chart" role="img" aria-label="Curve cost by swap size, from 0.01 to 10,000 USDC on a log scale" viewBox="0 0 '+w+' '+h+'">'+grid+ticks+'<path d="M'+x(amount)+' '+t+'V'+(h-b)+'" stroke="#f3f5e8" stroke-dasharray="4 5"/>'+SNAPSHOT.pool.map((p,i)=>'<path d="'+path(p)+'" stroke="'+colors[i]+'" stroke-width="3" fill="none"/><circle cx="'+x(amount)+'" cy="'+y(evaluate(p,amount).impactPct)+'" r="5" fill="'+colors[i]+'"/>').join('')+'</svg>';
+ const cut=maxForImpact(SNAPSHOT.pool[1],1), deep=maxForImpact(SNAPSHOT.pool[0],1);
+ document.querySelector('#threshold').innerHTML='<strong>1% curve-cost threshold:</strong> '+num(cut)+' USDC in the thin pool; '+(deep>10000?'beyond the 10,000 USDC demo range in the deep pool.':num(deep)+' USDC in the deep pool.');
+}
+
+function sourcePanel(){
+ const t=new Date(SNAPSHOT.captured).toISOString().replace('T',' ').slice(0,19);
+ document.querySelector('#date').textContent='Fetched '+t+' UTC · Raydium AMM v4';
+ const box=document.querySelector('#provenance');box.replaceChildren();
+ for(const x of Object.values(SNAPSHOT.sources??{})){
+  const a=document.createElement('a');a.textContent=x.name+' • '+x.fetched_at.slice(11,19)+' UTC';a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';box.append(a,document.createTextNode('  ·  '));
+ }
+}
+sourcePanel();
+const refresh=document.querySelector('#refresh');
+const fresh=document.querySelector('#freshness'), msg=document.querySelector('#refresh-status');
+async function refreshMarkets(){
+ refresh.disabled=true;msg.textContent='Fetching both sources…';
+ try{
+  const resp=await fetch('/api/snapshot',{cache:'no-store'});if(!resp.ok)throw Error('Upstream error');
+  const d=await resp.json();if(!Array.isArray(d.pool)||d.pool.length!==2)throw Error('Bad snapshot');
+  window.SNAPSHOT=d;fresh.textContent='REFRESHED · READ ONLY';msg.textContent=d.cache_age_seconds>0?'Validated server snapshot · '+d.cache_age_seconds+' s in cache.':'Both public sources refreshed.';
+  sourcePanel();render();
+ }catch{fresh.textContent='LAST VALID SNAPSHOT'; msg.textContent='Refresh unavailable. Showing the last valid snapshot, not live data.';}
+ finally{refresh.disabled=false;}
+}
+if(location.protocol==='http:'||location.protocol==='https:'){refresh.hidden=false;refresh.addEventListener('click',refreshMarkets);}else{msg.textContent='Offline copy. Run the included server to refresh from both sources.';}
+
+input.addEventListener('input',render);document.querySelectorAll('button[data-amount]').forEach(b=>b.onclick=()=>{input.value=b.dataset.amount;render();});render();
+</script></body></html>
