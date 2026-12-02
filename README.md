@@ -2,7 +2,7 @@
 
 **Track: Trading & Financial Markets.** Liquidity Lens answers a pre-trade question: given two real SOL/USDC markets and one amount, how much SOL would each pool return, and where does the difference come from? It is deliberately read-only.
 
-[Open the live demo](https://liquidity-lens.ryad-1.chatgpt.site). No login, wallet, or transaction required.
+[Open the live demo on Netlify](https://liquidity-lens.netlify.app/). No login, wallet, or transaction required. [Backup demo](https://liquidity-lens.ryad-1.chatgpt.site).
 
 ## Run locally
 
@@ -15,6 +15,10 @@ node test.cjs
 ```
 
 Open `Liquidity-Lens-v2.html` directly for a standalone offline preview. It clearly labels its saved snapshot; data refresh requires the included server. The server permits only its home page, health check, and read-only snapshot API. Network access is needed for market refresh.
+
+## Netlify deployment
+
+Netlify publishes `public/` and routes `/api/snapshot` to `netlify/functions/snapshot.mjs`. The default path needs no environment variables. With Node 22 or later, run `npm test` for the deployment tests or `npm start` for a local preview using the same snapshot handler.
 
 ## How CoinGecko is used
 
